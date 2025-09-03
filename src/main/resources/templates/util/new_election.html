@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Election</title>
+    <link th:href="@{/css/bootstrap.min.css}" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body class="bg-light">
+
+<div class="container py-5">
+    <p th:class="'text-' + ${messageType} + ' mt-3 text-center'" th:if="${message}" th:text="${message}"></p>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white text-center">
+                    <h4 class="mb-0">New Election</h4>
+                </div>
+                <div class="card-body">
+
+                    <!-- Navigation Buttons -->
+                    <div class="d-flex justify-content-between mb-4">
+                        <a href="/" class="btn btn-custom">
+                            &larr; Home
+                        </a>
+                        <a href="/api/elections/dashboard" class="btn btn-custom">
+                            Elections &rarr;
+                        </a>
+                    </div>
+
+                    <!-- Election Form -->
+                    <form th:action="@{/api/elections/create}" id="electionForm" th:object="${electionDTO}" method="post">
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Election Title</label>
+                            <input type="text" th:field="*{title}" class="form-control" id="title" placeholder="e.g. Student Council 2025" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea th:field="*{description}" class="form-control" id="description" rows="3" required></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="votersCount" class="form-label">Number of Voters</label>
+                            <input type="number" th:field="*{maxVotersCount}" class="form-control" id="votersCount" min="1" placeholder="Min 10 and max 500" required>
+                        </div>
+
+                        <!-- Posts Section -->
+                        <div class="mb-3">
+                            <label for="posts" class="form-label">Posts</label>
+                            <div id="postsContainer">
+                                <div class="input-group mb-2">
+                                    <input type="text" name="posts" class="form-control" placeholder="Enter a post" required>
+                                    <button type="button" class="btn btn-danger btn-sm remove-btn">X</button>
+                                </div>
+                            </div>
+                            <button type="button" id="addPostBtn" class="btn btn-custom">Add  Post</button>
+                        </div>
+
+                        <!-- Parties Section -->
+                        <div class="mb-3">
+                            <label for="parties" class="form-label">Parties</label>
+                            <div id="partiesContainer">
+                                <div class="input-group mb-2">
+                                    <input type="text" name="parties" class="form-control" placeholder="Enter a party name">
+                                    <button type="button" class="btn btn-danger btn-sm remove-btn">X</button>
+                                </div>
+                            </div>
+                            <button type="button" id="addPartyBtn" class="btn btn-custom">Add Party</button>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success">Create Election</button>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer>
+    &copy; 2025 @Mchiir. All rights reserved.
+</footer>
+<script>
+        document.getElementById("electionForm").addEventListener("submit", function (e) {
+        const votersCount = document.getElementById("votersCount").value;
+
+        if (votersCount > 500 || votersCount < 10) {
+            e.preventDefault(); // Stop form submission
+            alert("The voters count must be atleast 10, and less than 500");
+            // Optionally highlight the fields
+            document.getElementById("votersCount").classList.add("is-invalid");
+        } else {
+            // Remove invalid classes if everything is okay
+            document.getElementById("votersCount").classList.remove("is-invalid");
+        }
+        });
+
+// Add a new post field dynamically
+document.getElementById('addPostBtn').addEventListener('click', function() {
+const postContainer = document.getElementById('postsContainer');
+const newPostDiv = document.createElement('div');
+newPostDiv.className = 'input-group mb-2';
+newPostDiv.innerHTML = `
+<input type="text" name="posts" class="form-control" placeholder="Enter a post" required>
+<button type="button" class="btn btn-danger btn-sm remove-btn">X</button>
+`;
+postContainer.appendChild(newPostDiv);
+
+// Add delete functionality for the new post
+newPostDiv.querySelector('.remove-btn').addEventListener('click', function() {
+postContainer.removeChild(newPostDiv);
+});
+
+// Add edit functionality for the new post
+newPostDiv.querySelector('.edit-btn').addEventListener('click', function() {
+            const inputField = newPostDiv.querySelector('input');
+            const currentValue = inputField.value;
+            const newValue = prompt("Edit the post:", currentValue);
+            if (newValue !== null && newValue !== "") {
+                inputField.value = newValue;
+            }
+        });
+    });
+
+    // Add a new party field dynamically
+    document.getElementById('addPartyBtn').addEventListener('click', function() {
+        const partyContainer = document.getElementById('partiesContainer');
+        const newPartyDiv = document.createElement('div');
+        newPartyDiv.className = 'input-group mb-2';
+        newPartyDiv.innerHTML = `
+            <input type="text" name="parties" class="form-control" placeholder="Enter a party name">
+            <button type="button" class="btn btn-danger btn-sm remove-btn">X</button>
+        `;
+        partyContainer.appendChild(newPartyDiv);
+
+        // Add delete functionality for the new party
+        newPartyDiv.querySelector('.remove-btn').addEventListener('click', function() {
+            partyContainer.removeChild(newPartyDiv);
+        });
+    });
+
+    // Add delete functionality for already existing posts or parties
+    document.querySelectorAll('.remove-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const container = btn.closest('.input-group');
+            container.parentElement.removeChild(container);
+        });
+    });
+</script>
+<script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>

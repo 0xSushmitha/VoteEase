@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Election Results</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- Ensures mobile responsiveness -->
+
+    <link th:href="@{/css/bootstrap.min.css}" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .winner {
+            font-weight: bold;
+            color: green;
+        }
+
+        @media (max-width: 576px) {
+            h2, h5 {
+                font-size: 1.2rem;
+            }
+            .card-body p {
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body class="container py-4">
+
+<!-- Back Button -->
+<div class="mb-3">
+    <a th:href="@{/api/voter/}" class="btn btn-outline-secondary">
+        &larr; Back
+    </a>
+</div>
+
+<!-- Flash Message -->
+<div th:if="${message}" th:class="'alert alert-' + ${messageType} + ' alert-dismissible fade show'" role="alert">
+    <span th:text="${message}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+
+<!-- Election Title -->
+<h2 class="text-center text-primary mb-4">
+    Results from: <span th:text="${electionResult.title}">Election Title</span> voting
+</h2>
+
+<!-- Election Info Card -->
+<div class="card shadow-sm mb-5">
+    <div class="card-body">
+        <h5 class="card-title text-info">Election Summary</h5>
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>Description:</strong> <span th:text="${electionResult.description}"></span></p>
+                <p><strong>Organized by :</strong> <span th:text="${electionResult.guiderName}"></span></p>
+                <p><strong>Status:</strong> <span th:text="${electionResult.status}"></span></p>
+            </div>
+            <div class="col-md-6">
+                <p th:if="${electionResult.formatedStartTime != null}"><strong>Start Time:</strong> <span th:text="${electionResult.formatedStartTime}"></span></p>
+                <p th:if="${electionResult.formatedEndTime != null}"><strong>End Time:</strong> <span th:text="${electionResult.formatedEndTime}"></span></p>
+                <p><strong>Voters:</strong>
+                    <span th:text="${electionResult.votersCount}"></span> /
+                    <span th:text="${electionResult.maxVotersCount}"></span>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Results by Post -->
+<div th:each="entry : ${electionResult.postsWithCandidates}" class="mb-4">
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0" th:text="${entry.key}">Post Name</h5>
+        </div>
+        <div class="card-body p-0">
+            <div th:if="${#lists.isEmpty(entry.value)}" class="p-3 text-muted">
+                No candidates available for this post.
+            </div>
+            <div class="table-responsive" th:if="${!#lists.isEmpty(entry.value)}">
+                <table class="table table-bordered table-hover mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Candidate</th>
+                        <th>Votes</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="candidate : ${entry.value}"
+                        th:classappend="${candidate.winner} ? 'winner' : ''">
+                        <td th:text="${candidate.name}"></td>
+                        <td th:text="${candidate.voteCount}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Footer -->
+<footer >
+    &copy; 2025 @Mchiir. All rights reserved.
+</footer>
+
+<script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>

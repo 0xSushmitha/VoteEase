@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Election Dashboard</title>
+    <link th:href="@{/css/bootstrap.min.css}" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        body {
+            padding-top: 70px; /* Add space for fixed navbar */
+            padding-bottom: 50px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation Bar -->
+<nav class="navbar navbar-expand-lg navbar-light bg-light fixed-top shadow-sm">
+    <div class="container-fluid">
+        <a class="btn btn-custom me-2" th:href="@{/}">Home</a>
+        <a class="navbar-brand fw-bold" th:href="@{/}">VoteEase</a>
+        <div class="d-flex">
+            <form th:action="@{/api/auth/logout}" method="get">
+                <button class="btn btn-custom" type="submit">Logout</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-3">
+    <!-- Flash Message -->
+    <div th:if="${message}" th:class="'alert alert-' + ${messageType} + ' alert-dismissible fade show'" role="alert">
+        <span th:text="${message}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <!-- Create new election -->
+    <div class="my-3 d-flex justify-content-end">
+        <a href="/api/elections/create" class="btn btn-primary">Create new election</a>
+    </div>
+
+    <!-- Display the Created Elections -->
+    <div class="card mb-4" th:each="election : ${elections}">
+
+        <!-- HEADER -->
+        <div class="card-header d-flex justify-content-between align-items-center">
+
+            <!-- Title always -->
+            <h5 class="mb-0" th:text="${election.title}">Election Title</h5>
+
+            <!-- Right-side Buttons -->
+            <div class="d-flex gap-2">
+                <!-- Hide/Unhide Button -->
+                <form th:action="@{/api/elections/toggle_election_hide}" method="post">
+                    <input type="hidden" name="electionId" th:value="${election.id}">
+                    <button type="submit" class="btn btn-hideBtn"
+                            th:text="${election.isHidden ? 'Unhide Election' : 'Hide Election'}">
+                    </button>
+                </form>
+
+                <!-- Other buttons only if election is NOT hidden -->
+                <div th:if="${!election.isHidden}" class="d-flex gap-2">
+
+                    <!-- UPCOMING: Start Election -->
+                    <form th:if="${election.status.name() == 'UPCOMING'}"
+                          th:action="@{/api/elections/start_election}" method="post">
+                        <input type="hidden" name="electionId" th:value="${election.id}">
+                        <button type="submit" class="btn btn-success">Start Election</button>
+                    </form>
+
+                    <!-- ONGOING: End Election -->
+                    <form th:if="${election.status.name() == 'ONGOING'}"
+                          th:action="@{/api/elections/end_election}" method="post">
+                        <input type="hidden" name="electionId" th:value="${election.id}">
+                        <button type="submit" class="btn btn-danger">End Election</button>
+                    </form>
+
+                    <!-- CLOSED: View Results -->
+                    <a th:if="${election.status.name() == 'CLOSED'}"
+                       th:href="@{/api/elections/{electionId}/results(electionId=${election.id})}"
+                       class="btn btn-secondary">
+                        View Results
+                    </a>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- BODY and FOOTER only if election is NOT hidden -->
+        <div th:if="${!election.isHidden}">
+            <div class="card-body">
+                <p><strong>Description:</strong> <span th:text="${election.description}"></span></p>
+                <p th:if="${election.max_voters_count != null}"><strong>Max Voters:</strong> <span th:text="${election.max_voters_count}"></span></p>
+                <p th:if="${election.voters_count != null}"><strong>Current Voters:</strong> <span th:text="${election.voters_count}"></span></p>
+            </div>
+
+            <div class="card-footer d-flex justify-content-between flex-wrap">
+                <div class="d-flex gap-3 flex-row align-items-center mb-3">
+                    <span th:if="${election.formatedStartTime != null}">
+                        <strong>Starting time:</strong>
+                        <span th:text="${election.formatedStartTime}"></span>
+                    </span>
+                        <span th:if="${election.formatedEndTime != null}">
+                        <strong>End time:</strong>
+                        <span th:text="${election.formatedEndTime}"></span>
+                    </span>
+                </div>
+                <div class="d-flex justify-content-between w-100">
+                    <form th:action="@{/api/candidate/{electionId}(electionId=${election.id})}" method="GET">
+                        <button type="submit" class="btn btn-custom">Candidates</button>
+                    </form>
+
+                    <!-- View Election Code Button -->
+                    <button type="button" class="btn btn-hideBtn" data-bs-toggle="modal" data-bs-target="#electionCodeModal"
+                            th:data-eid="${election.id}" th:data-code="${election.otc}"
+                            th:if="${election.otc != null and election.otc != ''}">
+                        Election Code
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Election Code Modal -->
+<div class="modal fade" id="electionCodeModal" tabindex="-1" aria-labelledby="electionCodeModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="electionCodeModalLabel">Election Code</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <input id="electionCodeInput" type="text" class="form-control text-center fw-bold mb-3" readonly style="font-size: 1.5rem;">
+
+                <!-- Copy button -->
+                <button class="btn btn-outline-primary" onclick="copyToClipBoard('electionCodeInput', 'electionCopyMessage')">Copy Code</button>
+
+                <!-- Success message -->
+                <div id="electionCopyMessage" class="text-muted mt-2" style="display: none;">Copied!</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer>
+    &copy; 2025 @Mchiir. All rights reserved.
+</footer>
+
+<script>
+    // JavaScript to dynamically update the election code in the modal
+    var electionCodeModal = document.getElementById('electionCodeModal');
+    electionCodeModal.addEventListener('show.bs.modal', function (event) {
+        var button = event.relatedTarget; // Button that triggered the modal
+        var electionId = button.getAttribute('data-eid'); // (Optional) Election ID if needed
+        var electionCode = button.getAttribute('data-code'); // Extract election code
+
+        var modalCode = electionCodeModal.querySelector('#electionCodeInput');
+        modalCode.value = electionCode; // <-- Use .value for input, not textContent
+    });
+</script>
+
+<script th:src="@{/js/main.js}"></script>
+<script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>
